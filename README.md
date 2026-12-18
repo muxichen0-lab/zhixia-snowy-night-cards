@@ -1,5 +1,9 @@
 # 知夏的雪夜卡牌 · Zhixia's Snowy-Night Cards
 
+[![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/muxichen0-lab/zhixia-snowy-night-cards/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/muxichen0-lab/zhixia-snowy-night-cards/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+
 Entered in the [make.fun card game bounty](https://make.fun/bounty/best-card-game-20261218-0000).
 
 On the night the snow sealed the mountain, the Cold Visitor knocked on the
