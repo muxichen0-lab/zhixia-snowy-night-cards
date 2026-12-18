@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知夏的雪夜卡牌 · Zhixia's Snowy-Night Cards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #22304a; --paper: #fff8ec; --gold: #e8a93d; --bell: #d98a1f;
+    --snow: #3f7fbf; --tea: #4d9464; --ribbon: #d45d8c; --cat: #7a5fb0;
+    --night1: #16233f; --night2: #2c4470; --warm: #ff9d5c;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: linear-gradient(180deg, var(--night1), var(--night2) 62%, #4a3a52);
+    color: var(--paper); overflow: hidden; user-select: none;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+  #stage { position: relative; z-index: 2; width: min(1120px, 100vw); height: 100vh;
+           margin: 0 auto; display: flex; flex-direction: column; padding: 10px 18px 12px; }
+  /* ---------- top bar ---------- */
+  #topbar { display: flex; align-items: center; gap: 14px; }
+  #topbar h1 { font-size: 21px; letter-spacing: 2px; color: #ffe9c4;
+               text-shadow: 0 2px 10px rgba(0,0,0,.55); }
+  #topbar h1 small { font-size: 12px; letter-spacing: 1px; color: #bcd2f2; margin-left: 8px; }
+  .spacer { flex: 1; }
+  .pill { background: rgba(10,18,36,.62); border: 1px solid rgba(255,233,196,.35);
+          border-radius: 999px; padding: 4px 14px; font-size: 14px; font-weight: 700; }
+  .pill b { color: #ffd98a; font-size: 17px; }
+  button { font: inherit; cursor: pointer; border: none; border-radius: 12px;
+           background: linear-gradient(180deg, #ffc46b, #e8933a); color: #4a2a08;
+           font-weight: 800; padding: 9px 22px; font-size: 16px;
+           box-shadow: 0 4px 0 #a35f17, 0 8px 18px rgba(0,0,0,.4); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a35f17; }
+  button:disabled { filter: grayscale(.7) brightness(.75); cursor: default; }
+  button.ghost { background: rgba(10,18,36,.6); color: #ffe9c4; box-shadow: none;
+                 border: 1px solid rgba(255,233,196,.4); padding: 7px 14px; font-size: 14px; }
+  /* ---------- fighters ---------- */
+  .fighter { display: flex; align-items: center; gap: 14px; }
+  .portrait { width: 74px; height: 74px; border-radius: 50%; flex: none; position: relative;
+              border: 3px solid rgba(255,233,196,.75); overflow: hidden;
+              background: radial-gradient(circle at 50% 30%, #ffe3ba, #f7b98a 70%, #e08a5e);
+              box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  .portrait.cold { background: radial-gradient(circle at 50% 30%, #cfe2ff, #7d9cc9 70%, #4a6491);
+                   border-color: rgba(188,210,242,.8); }
+  .portrait svg { width: 100%; height: 100%; display: block; }
+  .fighter .who { min-width: 168px; }
+  .fighter .name { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .fighter .name small { font-size: 11px; color: #bcd2f2; font-weight: 600; margin-left: 6px; }
+  .lifebar { width: 210px; height: 20px; margin-top: 5px; border-radius: 10px;
+             background: rgba(6,10,22,.72); border: 1px solid rgba(255,255,255,.35);
+             position: relative; overflow: hidden; }
+  .lifebar .fill { height: 100%; border-radius: 10px; transition: width .45s ease;
+                   background: linear-gradient(90deg, #ff7a4d, #ffb35c); }
+  .lifebar.cold .fill { background: linear-gradient(90deg, #5d8fd6, #a8cdf5); }
+  .lifebar span { position: absolute; inset: 0; text-align: center; font-size: 13px;
+                  font-weight: 800; line-height: 19px; text-shadow: 0 1px 3px #000; }
+  .shieldtag { margin-top: 4px; font-size: 13px; font-weight: 700; color: #a8cdf5; min-height: 17px; }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)}
+                     55%{transform:translateX(5px)} 80%{transform:translateX(-3px)} }
+  /* ---------- hands & cards ---------- */
+  .hand { display: flex; justify-content: center; align-items: flex-end; }
+  #foeHand { height: 96px; align-items: flex-start; margin-top: 2px; }
+  .cardback { width: 62px; height: 88px; margin: 0 -7px; border-radius: 9px; flex: none;
+              background: repeating-linear-gradient(45deg, #33507e 0 8px, #2a4470 8px 16px);
+              border: 2px solid #bcd2f2; box-shadow: 0 5px 12px rgba(0,0,0,.45);
+              display: flex; align-items: center; justify-content: center;
+              font-size: 26px; color: #ffe9c4; transform-origin: 50% 0; }
+  #myHand { height: 196px; padding-top: 14px; }
+  .card { width: 122px; height: 172px; margin: 0 -5px; border-radius: 13px; flex: none;
+          background: linear-gradient(180deg, #fffdf6, var(--paper) 55%, #f3e2c2);
+          color: var(--ink); border: 3px solid #c9a86a; position: relative;
+          box-shadow: 0 8px 18px rgba(0,0,0,.5); padding: 8px 9px 7px;
+          transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+          transform-origin: 50% 100%; }
+  .card .cost { position: absolute; top: -11px; left: -9px; width: 34px; height: 34px;
+                border-radius: 50%; background: radial-gradient(circle at 38% 32%, #ffe9a8, var(--gold) 65%, #b97a1e);
+                border: 2px solid #fff3d6; color: #5a3605; font-size: 19px; font-weight: 900;
+                display: flex; align-items: center; justify-content: center;
+                box-shadow: 0 3px 8px rgba(0,0,0,.4); z-index: 2; }
+  .card .suit { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 2px; }
+  .card .art { height: 64px; margin: 3px 0 2px; border-radius: 9px; overflow: hidden;
+               display: flex; align-items: center; justify-content: center; font-size: 44px;
+               border: 2px solid rgba(34,48,74,.18); }
+  .card .cname { text-align: center; font-size: 16px; font-weight: 900; line-height: 1.15; }
+  .card .cname small { display: block; font-size: 10px; font-weight: 700; color: #7a6a4d; letter-spacing: .4px; }
+  .card .effect { text-align: center; font-size: 13.5px; font-weight: 800; margin-top: 4px; line-height: 1.3; }
+  .card .key { position: absolute; bottom: 5px; right: 8px; font-size: 11px; color: #a08c62; font-weight: 700; }
+  .card.bell   { border-color: var(--bell); }   .card.bell .suit, .card.bell .effect { color: var(--bell); }
+  .card.snow   { border-color: var(--snow); }   .card.snow .suit, .card.snow .effect { color: var(--snow); }
+  .card.tea    { border-color: var(--tea); }    .card.tea .suit, .card.tea .effect { color: var(--tea); }
+  .card.ribbon { border-color: var(--ribbon); } .card.ribbon .suit, .card.ribbon .effect { color: var(--ribbon); }
+  .card.cat    { border-color: var(--cat); }    .card.cat .suit, .card.cat .effect { color: var(--cat); }
+  .card.bell .art   { background: linear-gradient(180deg,#fff3d0,#ffd98a); }
+  .card.snow .art   { background: linear-gradient(180deg,#e3f0ff,#a8cdf5); }
+  .card.tea .art    { background: linear-gradient(180deg,#e6f5e4,#a9d6ae); }
+  .card.ribbon .art { background: linear-gradient(180deg,#ffe6f0,#f5b3cd); }
+  .card.cat .art    { background: linear-gradient(180deg,#efe7ff,#c3aef0); }
+  #myHand .card.playable { cursor: pointer; }
+  #myHand .card.playable:hover, #myHand .card.playable:focus-visible {
+    transform: translateY(-20px) scale(1.07) !important; z-index: 6;
+    box-shadow: 0 18px 30px rgba(0,0,0,.55), 0 0 0 3px #ffd98a; outline: none; }
+  #myHand .card.unaffordable { filter: grayscale(.55) brightness(.82); }
+  .card.mini { width: 96px; height: 136px; margin: 0; }
+  .card.mini .art { height: 44px; font-size: 32px; }
+  .card.mini .cname { font-size: 13px; } .card.mini .effect { font-size: 12px; }
+  /* ---------- table centre ---------- */
+  #table { flex: 1; display: flex; align-items: center; gap: 18px; min-height: 0;
+           background: radial-gradient(ellipse 62% 88% at 50% 50%, rgba(255,157,92,.20), rgba(20,30,55,.25) 62%, transparent);
+           border-radius: 26px; padding: 4px 22px; }
+  #playedSlot { width: 150px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  #playedSlot .slotlabel { font-size: 12px; font-weight: 700; color: #bcd2f2; letter-spacing: 2px; }
+  #playedCard { min-height: 136px; display: flex; align-items: center; justify-content: center; }
+  #playedCard .empty { width: 96px; height: 136px; border-radius: 13px;
+                       border: 2px dashed rgba(255,233,196,.4); color: rgba(255,233,196,.65);
+                       display: flex; align-items: center; justify-content: center;
+                       text-align: center; font-size: 13px; font-weight: 700; padding: 8px; }
+  .pop { animation: pop .35s ease; }
+  @keyframes pop { 0%{transform:scale(.6) rotate(-6deg);opacity:0} 100%{transform:scale(1);opacity:1} }
+  #centreInfo { flex: 1; text-align: center; min-width: 0; }
+  #turnBanner { font-size: 25px; font-weight: 900; letter-spacing: 3px; color: #ffe9c4;
+                text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  #energyRow { margin-top: 7px; font-size: 16px; font-weight: 800; }
+  #energyRow .flame { font-size: 19px; letter-spacing: 3px; }
+  #log { margin: 9px auto 0; max-width: 520px; min-height: 44px; font-size: 14.5px;
+         line-height: 1.5; color: #e8eefc; background: rgba(8,14,30,.55);
+         border: 1px solid rgba(188,210,242,.28); border-radius: 12px; padding: 7px 14px; }
+  #decks { width: 150px; flex: none; text-align: center; font-size: 13.5px; font-weight: 700; color: #dbe7fb; }
+  #decks .pile { font-size: 34px; line-height: 1.15; }
+  /* ---------- bottom row ---------- */
+  #bottomRow { display: flex; align-items: center; gap: 14px; margin-top: 2px; }
+  #hint { font-size: 13px; color: #bcd2f2; font-weight: 600; }
+  /* ---------- overlays ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
+             justify-content: center; background: rgba(10,16,34,.66); backdrop-filter: blur(2px); }
+  .overlay[hidden] { display: none; }
+  .panel { width: min(880px, 94vw); max-height: 94vh; overflow: hidden; text-align: center;
+           background: linear-gradient(180deg, rgba(38,56,94,.96), rgba(24,34,62,.97));
+           border: 2px solid rgba(255,217,138,.55); border-radius: 26px;
+           padding: 26px 40px 28px; box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+  .panel h2 { font-size: 52px; letter-spacing: 8px; color: #ffe9c4;
+              text-shadow: 0 4px 22px rgba(255,157,92,.45); }
+  .panel h2 .en { display: block; font-size: 17px; letter-spacing: 4px; color: #bcd2f2; margin-top: 6px; }
+  .panel .story { margin: 14px auto 4px; max-width: 640px; font-size: 16.5px; line-height: 1.65; color: #eef3ff; }
+  .panel .rules { margin: 12px auto 0; max-width: 680px; display: flex; gap: 10px; justify-content: center; }
+  .panel .rule { flex: 1; background: rgba(8,14,30,.5); border: 1px solid rgba(188,210,242,.3);
+                 border-radius: 14px; padding: 10px 8px; font-size: 13.5px; line-height: 1.55; font-weight: 700; }
+  .panel .rule b { display: block; font-size: 21px; margin-bottom: 3px; }
+  .panel .preview { display: flex; justify-content: center; gap: 12px; margin: 16px 0 4px; }
+  .panel .bigbtn { font-size: 21px; padding: 13px 46px; margin-top: 18px; border-radius: 16px; }
+  .panel .stats { font-size: 17px; font-weight: 800; color: #ffd98a; margin-top: 12px; line-height: 1.7; }
+  #floatLayer { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
+  .floater { position: absolute; font-size: 30px; font-weight: 900; text-shadow: 0 2px 8px #000;
+             animation: floatUp 1.05s ease forwards; }
+  @keyframes floatUp { 0%{transform:translateY(0);opacity:0} 18%{opacity:1}
+                       100%{transform:translateY(-64px);opacity:0} }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="stage">
+  <div id="topbar">
+    <h1>知夏的雪夜卡牌<small>Zhixia's Snowy-Night Cards</small></h1>
+    <div class="spacer"></div>
+    <div class="pill">第 <b id="roundNum">1</b> 回合 · Round</div>
+    <button class="ghost" id="soundBtn" type="button">🔔 铃声开</button>
+    <button class="ghost" id="restartBtn" type="button">↻ 重开</button>
+  </div>
+
+  <div class="fighter" id="foeRow">
+    <div class="portrait cold" id="foePortrait"></div>
+    <div class="who">
+      <div class="name">寒夜访客<small>The Cold Visitor</small></div>
+      <div class="lifebar cold"><div class="fill" id="foeLifeFill"></div><span id="foeLifeText"></span></div>
+      <div class="shieldtag" id="foeShield"></div>
+      <div class="shieldtag" id="foeIntent" style="color:#f5b3cd"></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="pill">访客手牌 <b id="foeHandCount">5</b> 张 · 牌堆 <b id="foeDeckCount">19</b></div>
+  </div>
+  <div class="hand" id="foeHand" aria-label="Opponent hand"></div>
+
+  <div id="table">
+    <div id="playedSlot">
+      <div class="slotlabel">刚打出的牌 · PLAYED</div>
+      <div id="playedCard"><div class="empty">等你出牌<br>your move</div></div>
+    </div>
+    <div id="centreInfo">
+      <div id="turnBanner">你的回合</div>
+      <div id="energyRow"></div>
+      <div id="log"></div>
+    </div>
+    <div id="decks">
+      <div class="pile">🂠</div>
+      <div>你的牌堆 <span id="myDeckCount">19</span> 张</div>
+      <div>弃牌 <span id="myDiscardCount">0</span> 张</div>
+    </div>
+  </div>
+
+  <div class="fighter" id="myRow">
+    <div class="portrait" id="myPortrait"></div>
+    <div class="who">
+      <div class="name">知夏<small>Zhixia · 守夜人</small></div>
+      <div class="lifebar"><div class="fill" id="myLifeFill"></div><span id="myLifeText"></span></div>
+      <div class="shieldtag" id="myShield"></div>
+    </div>
+    <div class="spacer"></div>
+    <div id="hint">点一张付得起的牌打出 · 数字键 1–7 选牌 · 回车结束回合</div>
+    <button id="endTurnBtn" type="button">结束回合 ⏎</button>
+  </div>
+  <div class="hand" id="myHand" aria-label="Your hand"></div>
+  <div id="bottomRow"><div class="spacer"></div></div>
+</div>
+<div id="floatLayer"></div>
+
+<div class="overlay" id="titleOverlay">
+  <div class="panel">
+    <h2>知夏的雪夜卡牌<span class="en">ZHIXIA'S SNOWY-NIGHT CARDS</span></h2>
+    <p class="story">大雪封山的那一夜，寒夜访客敲响了小木屋的门，想把屋里的温暖一口口吹灭。
+      知夏系上浅蓝缎带，摇响小银铃——用一手雪夜卡牌，把温暖守到天亮。</p>
+    <div class="preview" id="titlePreview"></div>
+    <div class="rules">
+      <div class="rule"><b>🕯️ 烛光</b>每回合有烛光可花<br>牌左上角是费用</div>
+      <div class="rule"><b>🔥 温暖 30</b>双方各 30 点温暖<br>先把对方吹到 0 获胜</div>
+      <div class="rule"><b>🛡️ 护盾</b>缎带与猫耳叠护盾，先挡伤害<br>第 10 回合起寒意加深，双方掉温暖</div>
+      <div class="rule"><b>⌨️ 操作</b>点牌打出 · 数字键选牌<br>回车结束回合</div>
+    </div>
+    <button class="bigbtn" id="startBtn" type="button">开始守夜 · Start</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" hidden>
+  <div class="panel">
+    <h2 id="endTitle">雪夜守住了</h2>
+    <p class="story" id="endStory"></p>
+    <div class="stats" id="endStats"></div>
+    <button class="bigbtn" id="againBtn" type="button">再守一夜 · Play again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= card catalogue (original) =================
+   suit: bell 铃 / snow 雪 / tea 茶 / ribbon 缎带 / cat 猫
+   fx fields: dmg, pierce (ignores shield), shield, heal, draw, drain */
+const SUITS = {
+  bell:   { label: '铃 · BELL',   icon: '🔔' },
+  snow:   { label: '雪 · SNOW',   icon: '❄️' },
+  tea:    { label: '茶 · TEA',    icon: '🍵' },
+  ribbon: { label: '缎带 · RIBBON', icon: '🎀' },
+  cat:    { label: '猫 · CAT',    icon: '🐱' },
+};
+const CARDS = [
+  { id:'chime',   suit:'bell',   cost:1, name:'银铃轻响', en:'Silver Bell Chime', art:'🔔', fx:{dmg:4} },
+  { id:'snowball',suit:'snow',   cost:1, name:'雪球',     en:'Snowball',          art:'☃️', fx:{dmg:3, shield:2} },
+  { id:'hotea',   suit:'tea',    cost:1, name:'热茶',     en:'Hot Tea',           art:'🍵', fx:{heal:5} },
+  { id:'ribbon',  suit:'ribbon', cost:1, name:'浅蓝缎带', en:'Blue Ribbon',       art:'🎀', fx:{shield:6} },
+  { id:'catear',  suit:'cat',    cost:2, name:'猫耳一抖', en:'Cat-Ear Flick',     art:'🐾', fx:{dmg:3, draw:1} },
+  { id:'bellring',suit:'bell',   cost:2, name:'铃声清脆', en:'Bright Bell Ring',  art:'🎐', fx:{dmg:6} },
+  { id:'blizzard',suit:'snow',   cost:3, name:'风雪扑面', en:'Blizzard Gust',     art:'🌨️', fx:{dmg:8} },
+  { id:'ginger',  suit:'tea',    cost:2, name:'姜茶暖身', en:'Ginger Tea',        art:'🫖', fx:{heal:4, shield:4} },
+  { id:'scarf',   suit:'ribbon', cost:2, name:'围巾裹紧', en:'Tight Scarf',       art:'🧣', fx:{shield:9} },
+  { id:'napcat',  suit:'cat',    cost:2, name:'炉边打盹', en:'Fireside Nap',      art:'😺', fx:{heal:3, draw:1} },
+  { id:'moon',    suit:'snow',   cost:2, name:'月光冻土', en:'Moonlit Frost',     art:'🌙', fx:{dmg:5, pierce:true} },
+  { id:'fireplace',suit:'tea',   cost:3, name:'壁炉添柴', en:'Stoke the Fire',    art:'🔥', fx:{heal:8, shield:3} },
+  { id:'grandbell',suit:'bell',  cost:4, name:'银铃长鸣', en:'The Long Bell',     art:'🛎️', fx:{dmg:11} },
+  { id:'avalanche',suit:'snow',  cost:4, name:'屋顶落雪', en:'Roof Avalanche',    art:'🏔️', fx:{dmg:9, shield:4} },
+  { id:'warmhug', suit:'cat',    cost:3, name:'抱猫取暖', en:'Warm Cat Hug',      art:'🐈', fx:{drain:5} },
+  { id:'gift',    suit:'ribbon', cost:3, name:'红礼物盒', en:'Red Gift Box',      art:'🎁', fx:{shield:7, draw:1} },
+];
+const DECK_RECIPE = ['chime','chime','snowball','snowball','hotea','hotea','ribbon','ribbon',
+  'catear','catear','bellring','bellring','blizzard','ginger','ginger','scarf','napcat',
+  'moon','moon','fireplace','grandbell','avalanche','warmhug','gift'];
+const byId = id => CARDS.find(c => c.id === id);
+
+function effectText(card) {
+  const f = card.fx, parts = [];
+  if (f.dmg) parts.push('伤害 ' + f.dmg + (f.pierce ? '（穿透）' : ''));
+  if (f.drain) parts.push('吸取温暖 ' + f.drain);
+  if (f.shield) parts.push('护盾 +' + f.shield);
+  if (f.heal) parts.push('温暖 +' + f.heal);
+  if (f.draw) parts.push('抽 ' + f.draw + ' 张牌');
+  return parts.join(' · ');
+}
+
+/* ================= portraits (hand-drawn inline SVG) ================= */
+function zhixiaPortrait() {
+  return `<svg viewBox="0 0 100 100" aria-label="Zhixia">
+    <path d="M18 96 Q14 40 34 22 L66 22 Q86 40 82 96 L66 96 Q70 58 62 44 L38 44 Q30 58 34 96 Z" fill="#e9edf5"/>
+    <path d="M30 30 L24 6 L44 20 Z" fill="#f4f7fc" stroke="#c7d2e4" stroke-width="2"/>
+    <path d="M70 30 L76 6 L56 20 Z" fill="#f4f7fc" stroke="#c7d2e4" stroke-width="2"/>
+    <path d="M31 25 L28 13 L39 20 Z" fill="#f6c9d4"/><path d="M69 25 L72 13 L61 20 Z" fill="#f6c9d4"/>
+    <ellipse cx="50" cy="52" rx="19" ry="21" fill="#ffe3c8"/>
+    <path d="M31 48 Q34 28 50 28 Q66 28 69 48 Q60 36 50 38 Q40 36 31 48Z" fill="#eef2f9"/>
+    <circle cx="43" cy="54" r="3.1" fill="#5b7186"/><circle cx="57" cy="54" r="3.1" fill="#5b7186"/>
+    <circle cx="44" cy="53" r="1.1" fill="#fff"/><circle cx="58" cy="53" r="1.1" fill="#fff"/>
+    <ellipse cx="37" cy="61" rx="4" ry="2.4" fill="#f9b8a0" opacity=".8"/>
+    <ellipse cx="63" cy="61" rx="4" ry="2.4" fill="#f9b8a0" opacity=".8"/>
+    <path d="M46 64 Q50 67 54 64" stroke="#c97b5e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M66 34 l10-6 -1 11 z M66 34 l11 3 -9 6 z" fill="#a8cdf5"/>
+    <circle cx="66" cy="36" r="3.4" fill="#7fb2e5"/>
+    <path d="M38 96 Q50 76 62 96 Z" fill="#b3392f"/>
+    <circle cx="50" cy="84" r="5" fill="#f2c14e" stroke="#c9962e" stroke-width="1.6"/>
+    <path d="M46 86 h8" stroke="#c9962e" stroke-width="1.6"/></svg>`;
+}
+function visitorPortrait() {
+  return `<svg viewBox="0 0 100 100" aria-label="The Cold Visitor">
+    <path d="M22 98 Q16 34 50 16 Q84 34 78 98 L64 98 Q68 52 50 40 Q32 52 36 98 Z" fill="#33486e"/>
+    <ellipse cx="50" cy="56" rx="17" ry="19" fill="#b9cfe8"/>
+    <path d="M33 50 Q50 34 67 50 L67 42 Q50 30 33 42 Z" fill="#22365a"/>
+    <circle cx="43" cy="56" r="2.8" fill="#1d2c47"/><circle cx="57" cy="56" r="2.8" fill="#1d2c47"/>
+    <path d="M44 69 Q50 66 56 69" stroke="#42597e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M28 24 l4 8 M72 24 l-4 8 M50 12 v9" stroke="#dceaff" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="50" y="94" text-anchor="middle" font-size="15">❄</text></svg>`;
+}
+
+/* ================= game state ================= */
+const MAX_LIFE = 30;
+let S = null;
+function shuffled(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function newFighter() {
+  return { life: MAX_LIFE, shield: 0, hand: [], deck: shuffled(DECK_RECIPE), discard: [] };
+}
+function drawCards(f, n) {
+  for (let i = 0; i < n; i++) {
+    if (!f.deck.length) { f.deck = shuffled(f.discard); f.discard = []; }
+    if (f.deck.length && f.hand.length < 8) f.hand.push(f.deck.pop());
+  }
+}
+function energyForRound(round) { return Math.min(3 + Math.floor((round - 1) / 2), 7); }
+
+function startGame() {
+  S = { me: newFighter(), foe: newFighter(), round: 1, energy: energyForRound(1),
+        foeEnergy: energyForRound(1), turn: 'me', busy: false, over: false,
+        played: null, playedBy: null, cardsPlayed: 0, cardsThisTurn: 0, log: '' };
+  drawCards(S.me, 5); drawCards(S.foe, 5);
+  setLog('寒夜访客站在门外。点一张牌，把温暖守住。');
+  render();
+}
+function setLog(text) { if (S) S.log = text; }
+
+/* ================= effects ================= */
+function applyDamage(target, amount, pierce) {
+  let left = amount;
+  if (!pierce && target.shield > 0) {
+    const blocked = Math.min(target.shield, left);
+    target.shield -= blocked; left -= blocked;
+  }
+  target.life = Math.max(0, target.life - left);
+  return left;
+}
+function resolveCard(card, actor, target) {
+  const f = card.fx, notes = [];
+  if (f.dmg) notes.push('造成 ' + applyDamage(target, f.dmg, f.pierce) + ' 点伤害');
+  if (f.drain) {
+    const dealt = applyDamage(target, f.drain, false);
+    actor.life = Math.min(MAX_LIFE, actor.life + dealt);
+    notes.push('吸取 ' + dealt + ' 点温暖');
+  }
+  if (f.shield) { actor.shield += f.shield; notes.push('护盾 +' + f.shield); }
+  if (f.heal) {
+    const healed = Math.min(MAX_LIFE - actor.life, f.heal);
+    actor.life += healed; notes.push('温暖 +' + healed);
+  }
+  if (f.draw) { drawCards(actor, f.draw); notes.push('抽 ' + f.draw + ' 张牌'); }
+  return notes.join('，');
+}
+function applyDeepeningCold() {
+// From round 9 the night deepens: both sides lose warmth each round,
+// ignoring shield, so every game reaches dawn (or darkness) in time.
+if (S.round < 10) return '';
+const cold = S.round - 9;
+S.me.life = Math.max(0, S.me.life - cold);
+S.foe.life = Math.max(0, S.foe.life - cold);
+return '寒意加深：双方温暖 -' + cold + '。';
+}
+function checkEnd() {
+  if (S.foe.life <= 0) return finish(true);
+  if (S.me.life <= 0) return finish(false);
+  return false;
+}
+function finish(won) {
+  S.over = true; S.turn = 'over';
+  document.getElementById('endTitle').innerHTML = won
+    ? '雪夜守住了<span class="en" style="display:block;font-size:17px;letter-spacing:4px;color:#bcd2f2;margin-top:6px">YOU WIN · 天亮了</span>'
+    : '温暖熄灭了<span class="en" style="display:block;font-size:17px;letter-spacing:4px;color:#bcd2f2;margin-top:6px">YOU LOSE · 寒夜赢了</span>';
+  document.getElementById('endStory').textContent = won
+    ? '最后一声银铃响过，寒夜访客在门外站了很久，终于转身走进雪里。壁炉还燃着，茶还热着——这一夜，守住了。'
+    : '烛火一盏盏熄了，雪从门缝里漫进来。知夏抱紧小猫，轻声说：没关系，明晚我们再守一次。';
+  document.getElementById('endStats').textContent =
+    '共 ' + S.round + ' 回合 · 你打出 ' + S.cardsPlayed + ' 张牌 · 知夏温暖 ' + S.me.life +
+    ' / 访客温暖 ' + S.foe.life;
+  render();
+  document.getElementById('endOverlay').hidden = false;
+  chime(won ? [880, 1174, 1568] : [392, 330, 262]);
+  return true;
+}
+</script>
+<script>
+'use strict';
+/* ================= rendering ================= */
+const $ = id => document.getElementById(id);
+function cardHTML(card, opts) {
+const o = opts || {};
+return '<div class="card ' + card.suit + (o.mini? ' mini': '') + (o.cls || '') + '"' +
+(o.attrs || '') + '>' +
+'<div class="cost">' + card.cost + '</div>' +
+'<div class="suit">' + SUITS[card.suit].icon + ' ' + SUITS[card.suit].label + '</div>' +
+'<div class="art">' + card.art + '</div>' +
+'<div class="cname">' + card.name + '<small>' + card.en + '</small></div>' +
+'<div class="effect">' + effectText(card) + '</div>' +
+(o.key? '<div class="key">键 ' + o.key + '</div>': '') + '</div>';
+}
+function fanTilt(i, n, spread) {
+const mid = (n - 1) / 2;
+return 'transform: rotate(' + ((i - mid) * spread).toFixed(1) + 'deg) translateY(' +
+Math.abs(i - mid) * 5 + 'px);';
+}
+function render() {
+if (!S) return;
+$('roundNum').textContent = S.round;
+$('myLifeFill').style.width = (S.me.life / MAX_LIFE * 100) + '%';
+$('foeLifeFill').style.width = (S.foe.life / MAX_LIFE * 100) + '%';
+$('myLifeText').textContent = '温暖 ' + S.me.life + ' / ' + MAX_LIFE;
+$('foeLifeText').textContent = '温暖 ' + S.foe.life + ' / ' + MAX_LIFE;
+$('myShield').textContent = S.me.shield? '🛡️ 护盾 ' + S.me.shield: '';
+$('foeShield').textContent = S.foe.shield? '🛡️ 护盾 ' + S.foe.shield: '';
+const foeIntent = S.foe.hand.reduce((sum, id) => sum + (byId(id).fx.dmg || 0), 0);
+$('foeIntent').textContent = S.over? '':
+'访客意图：手里握着约 ' + foeIntent + ' 点伤害';
+$('foeHandCount').textContent = S.foe.hand.length;
+$('foeDeckCount').textContent = S.foe.deck.length;
+$('myDeckCount').textContent = S.me.deck.length;
+$('myDiscardCount').textContent = S.me.discard.length;
+$('foeHand').innerHTML = S.foe.hand.map((_, i) =>
+'<div class="cardback" style="' + fanTilt(i, S.foe.hand.length, 4) + '">❄</div>').join('');
+const myTurn = S.turn === 'me' &&!S.busy &&!S.over;
+$('myHand').innerHTML = S.me.hand.map((id, i) => {
+const card = byId(id), ok = myTurn && card.cost <= S.energy;
+return cardHTML(card, { key: i + 1,
+cls: ok? ' playable': (myTurn? ' unaffordable': ''),
+attrs: ' data-i="' + i + '" style="' + fanTilt(i, S.me.hand.length, 3.2) + '"' +
+(ok? ' tabindex="0" role="button" aria-label="Play ' + card.en + '"': '')});
+}).join('');
+document.querySelectorAll('#myHand.card.playable').forEach(el => {
+el.addEventListener('click', () => playMyCard(Number(el.dataset.i)));
+el.addEventListener('keydown', e => {
+if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playMyCard(Number(el.dataset.i));}
+});
+});
+$('playedCard').innerHTML = S.played
+? cardHTML(S.played, { mini: true, cls: ' pop'})
+: '<div class="empty">等你出牌<br>your move</div>';
+$('turnBanner').textContent = S.over? '对局结束'
+: S.turn === 'me'? '你的回合 · Your turn': '寒夜访客的回合…';
+const maxE = energyForRound(S.round);
+$('energyRow').innerHTML = '烛光 <span class="flame">' +
+'🕯️'.repeat(Math.max(0, S.energy)) + '·'.repeat(Math.max(0, maxE - S.energy)) +
+'</span> ' + S.energy + ' / ' + maxE;
+$('log').textContent = S.log;
+$('endTurnBtn').disabled =!myTurn;
+}
+function floatText(anchorId, text, colour) {
+const a = $(anchorId).getBoundingClientRect(), el = document.createElement('div');
+el.className = 'floater'; el.textContent = text; el.style.color = colour;
+el.style.left = (a.left + a.width / 2 - 30) + 'px'; el.style.top = (a.top - 6) + 'px';
+$('floatLayer').appendChild(el);
+setTimeout(() => el.remove(), 1100);
+}
+function shakeRow(id) {
+const el = $(id); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+}
+
+/* ================= turns ================= */
+function playMyCard(i) {
+if (!S || S.turn!== 'me' || S.busy || S.over) return;
+const card = byId(S.me.hand[i]);
+if (!card || card.cost > S.energy) return;
+S.me.hand.splice(i, 1); S.me.discard.push(card.id);
+S.energy -= card.cost; S.cardsPlayed++; S.cardsThisTurn++;
+S.played = card; S.playedBy = 'me';
+const foeBefore = S.foe.life, meBefore = S.me.life;
+let note = resolveCard(card, S.me, S.foe);
+if (S.cardsThisTurn === 3) {
+// 连铃 combo: the third card in one turn rings the bell — bonus shield.
+S.me.shield += 4;
+note += '；连铃！一回合打出三张牌，银铃护盾 +4';
+floatText('myPortrait', '连铃 +4🛡️', '#ffd98a');
+chime([1568, 2093]);
+}
+setLog('你打出「' + card.name + '」：' + note + '。');
+if (S.foe.life < foeBefore) { shakeRow('foeRow'); floatText('foePortrait', '-' + (foeBefore - S.foe.life), '#ffb35c');}
+if (S.me.life > meBefore) floatText('myPortrait', '+' + (S.me.life - meBefore), '#9fe8a9');
+chime([1318, 1760]);
+render();
+checkEnd();
+}
+function foeChooseCard() {
+const affordable = S.foe.hand.map((id, i) => ({ card: byId(id), i}))
+.filter(x => x.card.cost <= S.foeEnergy);
+if (!affordable.length) return null;
+const score = x => {
+const f = x.card.fx; let s = (f.dmg || 0) + (f.drain || 0) * 1.4 +
+(f.shield || 0) * 0.55 + (f.draw || 0) * 2;
+if (f.heal) s += S.foe.life <= 14? f.heal * 1.1: f.heal * 0.25;
+if ((f.dmg || 0) >= S.me.life + (f.pierce? 0: S.me.shield)) s += 100;
+return s + Math.random() * 1.6;
+};
+return affordable.sort((a, b) => score(b) - score(a))[0];
+}
+function endMyTurn() {
+if (!S || S.turn!== 'me' || S.busy || S.over) return;
+S.turn = 'foe'; S.busy = true; S.foeEnergy = energyForRound(S.round);
+setLog('你收起手牌。门外传来轻轻的敲门声……');
+render();
+setTimeout(foeStep, 650);
+}
+function foeStep() {
+if (S.over) return;
+const pick = foeChooseCard();
+if (!pick) {
+S.round++; S.energy = energyForRound(S.round); S.turn = 'me'; S.busy = false;
+S.cardsThisTurn = 0;
+drawCards(S.me, 1); drawCards(S.foe, 1);
+setLog('第 ' + S.round + ' 回合：烛光添满，你抽了 1 张牌。' + applyDeepeningCold());
+render();
+checkEnd();
+return;
+}
+S.foe.hand.splice(pick.i, 1); S.foe.discard.push(pick.card.id);
+S.foeEnergy -= pick.card.cost;
+S.played = pick.card; S.playedBy = 'foe';
+const meBefore = S.me.life, foeBefore = S.foe.life;
+const note = resolveCard(pick.card, S.foe, S.me);
+setLog('寒夜访客打出「' + pick.card.name + '」：' + note + '。');
+if (S.me.life < meBefore) { shakeRow('myRow'); floatText('myPortrait', '-' + (meBefore - S.me.life), '#a8cdf5');}
+if (S.foe.life > foeBefore) floatText('foePortrait', '+' + (S.foe.life - foeBefore), '#9fe8a9');
+chime([523, 415]);
+render();
+if (!checkEnd()) setTimeout(foeStep, 900);
+}
+
+/* ================= sound (tiny original synth) ================= */
+let audioCtx = null, soundOn = true;
+function chime(freqs) {
+if (!soundOn) return;
+try {
+audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+freqs.forEach((fq, i) => {
+const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+o.type = 'sine'; o.frequency.value = fq;
+const t = audioCtx.currentTime + i * 0.09;
+g.gain.setValueAtTime(0.0001, t);
+g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.6);
+});
+} catch (e) { /* sound is optional */}
+}
+
+/* ================= falling snow ================= */
+function startSnow() {
+const cv = $('snow'), ctx = cv.getContext('2d');
+let flakes = [];
+function resize() {
+cv.width = innerWidth; cv.height = innerHeight;
+flakes = Array.from({ length: 110}, () => ({
+x: Math.random() * cv.width, y: Math.random() * cv.height,
+r: 1 + Math.random() * 2.6, v: 0.35 + Math.random() * 0.9,
+sway: Math.random() * Math.PI * 2}));
+}
+resize(); addEventListener('resize', resize);
+(function tick(t) {
+ctx.clearRect(0, 0, cv.width, cv.height);
+ctx.fillStyle = 'rgba(255,255,255,.85)';
+for (const f of flakes) {
+f.y += f.v; f.x += Math.sin(t / 900 + f.sway) * 0.35;
+if (f.y > cv.height + 4) { f.y = -4; f.x = Math.random() * cv.width;}
+ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+}
+requestAnimationFrame(tick);
+})(0);
+}
+
+/* ================= screenshot / demo states ================= */
+function presetTable() {
+startGame();
+S.round = 4; S.energy = 3; S.cardsPlayed = 7;
+S.me.life = 24; S.me.shield = 6; S.foe.life = 19; S.foe.shield = 4;
+S.me.hand = ['grandbell', 'hotea', 'catear', 'scarf', 'moon'];
+S.foe.hand = ['blizzard', 'ribbon', 'ginger', 'chime', 'napcat'];
+S.me.deck = S.me.deck.slice(0, 13); S.foe.deck = S.foe.deck.slice(0, 12);
+S.me.discard = ['chime', 'snowball', 'ribbon'];
+S.played = byId('bellring'); S.playedBy = 'me';
+setLog('你打出：造成 6 点伤害。访客的护盾还剩 4 点。');
+render();
+}
+function presetEnd(won) {
+presetTable();
+S.round = 9; S.cardsPlayed = 21;
+if (won) { S.foe.life = 0; S.me.life = 13;} else { S.me.life = 0; S.foe.life = 11;}
+finish(won);
+}
+function autoTest() {
+startGame();
+let guard = 0;
+while (!S.over && guard++ < 300) {
+let playedAny = true;
+while (playedAny &&!S.over) {
+playedAny = false;
+const i = S.me.hand.findIndex(id => byId(id).cost <= S.energy);
+if (i >= 0) { playMyCard(i); playedAny = true;}
+}
+if (S.over) break;
+S.turn = 'foe'; S.foeEnergy = energyForRound(S.round);
+let pick;
+while (!S.over && (pick = foeChooseCard())) {
+S.foe.hand.splice(pick.i, 1); S.foe.discard.push(pick.card.id);
+S.foeEnergy -= pick.card.cost;
+resolveCard(pick.card, S.foe, S.me);
+if (S.me.life <= 0) finish(false);
+}
+if (S.over) break;
+S.round++; S.energy = energyForRound(S.round); S.turn = 'me';
+S.cardsThisTurn = 0;
+drawCards(S.me, 1); drawCards(S.foe, 1);
+applyDeepeningCold();
+checkEnd();
+}
+document.title = 'AUTOTEST over=' + S.over + ' round=' + S.round +
+' me=' + S.me.life + ' foe=' + S.foe.life + ' played=' + S.cardsPlayed;
+}
+
+/* ================= wiring ================= */
+$('myPortrait').innerHTML = zhixiaPortrait();
+$('foePortrait').innerHTML = visitorPortrait();
+$('titlePreview').innerHTML = ['grandbell', 'hotea', 'catear', 'scarf', 'blizzard']
+.map(id => cardHTML(byId(id), { mini: true})).join('');
+startGame();
+$('startBtn').addEventListener('click', () => {
+$('titleOverlay').hidden = true; startGame(); chime([880, 1318]);
+});
+$('againBtn').addEventListener('click', () => {
+$('endOverlay').hidden = true; startGame();
+});
+$('restartBtn').addEventListener('click', () => {
+$('titleOverlay').hidden = true; $('endOverlay').hidden = true; startGame();
+});
+$('endTurnBtn').addEventListener('click', endMyTurn);
+$('soundBtn').addEventListener('click', () => {
+soundOn =!soundOn;
+$('soundBtn').textContent = soundOn? '🔔 铃声开': '🔕 铃声关';
+});
+document.addEventListener('keydown', e => {
+if (!$('titleOverlay').hidden) {
+if (e.key === 'Enter' || e.key === ' ') $('startBtn').click();
+return;
+}
+if (!$('endOverlay').hidden) {
+if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'r') $('againBtn').click();
+return;
+}
+if (/^[1-8]$/.test(e.key)) playMyCard(Number(e.key) - 1);
+else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); endMyTurn();}
+else if (e.key.toLowerCase() === 'r') $('restartBtn').click();
+});
+startSnow();
+const hash = location.hash.replace('#', '');
+if (hash === 'table') { $('titleOverlay').hidden = true; presetTable();}
+else if (hash === 'win') { $('titleOverlay').hidden = true; presetEnd(true);}
+else if (hash === 'loss') { $('titleOverlay').hidden = true; presetEnd(false);}
+else if (hash === 'autotest') { $('titleOverlay').hidden = true; autoTest();}
+</script>
+</body>
+</html>
